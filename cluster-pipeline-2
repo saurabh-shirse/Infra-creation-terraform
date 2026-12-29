@@ -4,7 +4,7 @@ pipeline {
     stages {
         stage('git-pull') {
             steps {
-              git branch: 'main', url: 'https://github.com/ramsahu360/Infra-creation-terraform.git'  
+              git branch: 'main', url: 'https://github.com/saurabh-shirse/Infra-creation-terraform.git'  
             }
         }
          stage('tf init') {
