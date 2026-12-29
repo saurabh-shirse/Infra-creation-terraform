@@ -4,29 +4,33 @@ pipeline {
     stages {
         stage('git-pull') {
             steps {
-              git branch: 'main', url: 'https://github.com/saurabh-shirse/Infra-creation-terraform.git'  
+                git branch: 'main', url: 'https://github.com/saurabh-shirse/Infra-creation-terraform.git'
             }
         }
-         stage('tf init') {
+
+        stage('tf init') {
             steps {
                 sh 'terraform init'
             }
         }
-         stage('tf plan') {
+
+        stage('tf plan') {
             steps {
                 sh 'terraform plan'
             }
         }
-         stage('tf Approval') {
+
+        stage('tf Approval') {
             steps {
-                timeout(5) {
-                input message : 'All ok  shall we proceed ?' , ok: 'approve'
+                timeout(time: 5, unit: 'MINUTES') {
+                    input message: 'All ok, shall we proceed?', ok: 'approve'
+                }
             }
-           }
-         }
+        }
+
         stage('tf apply') {
             steps {
-                sh 'terraform apply --auto-approve'
+                sh 'terraform apply -auto-approve'
             }
         }
     }
