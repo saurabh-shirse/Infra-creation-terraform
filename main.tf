@@ -1,19 +1,18 @@
 provider "aws" {
-region = "ap-northeast-1"
+  region = "ap-southeast-1"
 }
 
 terraform {
-   backend "s3" {
-      bucket = "terraform-batch-43-jenkins"
-      key    = "state/terraform.tfstate"
-      region = "ap-southeast-2"
+  backend "s3" {
+    bucket = "saurabh-eks-tfstate-2026-43"
+    key    = "state/terraform.tfstate"
+    region = "ap-southeast-1"
   }
-
 }
 
 # Create an IAM Role for the EKS Cluster
 resource "aws_iam_role" "eks_cluster_role" {
-  name = "eks-cluster-role"
+  name = "eks-cluster-role-batch-43"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -42,7 +41,7 @@ resource "aws_iam_role_policy_attachment" "eks_service_policy" {
 
 # Create an IAM Role for the Node Group
 resource "aws_iam_role" "eks_node_role" {
-  name = "eks-node-role"
+  name = "eks-node-role-batch-43"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -74,15 +73,15 @@ resource "aws_iam_role_policy_attachment" "ec2_container_policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 }
 
-# Fetch the Default VPC and Subnets
-data "aws_vpc" "default" {
-  default = true
+# Use existing VPC and Subnets
+data "aws_vpc" "selected" {
+  id = "vpc-09257189e86990f82"
 }
 
-data "aws_subnets" "default" {
+data "aws_subnets" "selected" {
   filter {
     name   = "vpc-id"
-    values = [data.aws_vpc.default.id]
+    values = [data.aws_vpc.selected.id]
   }
 }
 
@@ -92,7 +91,7 @@ resource "aws_eks_cluster" "cbz_cluster" {
   role_arn = aws_iam_role.eks_cluster_role.arn
 
   vpc_config {
-    subnet_ids = data.aws_subnets.default.ids
+    subnet_ids = data.aws_subnets.selected.ids
   }
 
   depends_on = [
@@ -106,7 +105,7 @@ resource "aws_eks_node_group" "cbz_nodegroup" {
   cluster_name    = aws_eks_cluster.cbz_cluster.name
   node_group_name = "worker-node-group"
   node_role_arn   = aws_iam_role.eks_node_role.arn
-  subnet_ids      = data.aws_subnets.default.ids
+  subnet_ids      = data.aws_subnets.selected.ids
 
   scaling_config {
     desired_size = 2
@@ -114,7 +113,7 @@ resource "aws_eks_node_group" "cbz_nodegroup" {
     min_size     = 2
   }
 
-  instance_types = ["c7i-flex.large"]
+  instance_types = ["t3.medium"]
 
   depends_on = [
     aws_iam_role_policy_attachment.eks_worker_node_policy,
